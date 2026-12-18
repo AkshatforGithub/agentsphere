@@ -1,5 +1,7 @@
 # AgentSphere
 
+**Live:** https://agentsphere-three.vercel.app
+
 A multi-tenant platform where organizations build AI agents, version their prompts, register tools, upload knowledge, chain agents into workflows, and keep every run within its tenant's limits and permissions.
 
 The engine treats model output as untrusted. Every tool call is checked against the agent's allowlist and the tool's published JSON schema. Retrieval is always filtered by tenant. Secrets are encrypted and redacted from output. Each run is bounded by steps, time and cost. Side-effect tools wait for a human approval from someone other than the person who started the run.
