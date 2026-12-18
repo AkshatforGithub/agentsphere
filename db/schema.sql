@@ -321,7 +321,7 @@ CREATE TABLE tool_actions (
   tool_version int NOT NULL,
   idempotency_key text NOT NULL,
   args jsonb NOT NULL,
-  status text NOT NULL CHECK (status IN ('pending_approval', 'executed', 'rejected', 'failed')),
+  status text NOT NULL CHECK (status IN ('pending', 'pending_approval', 'executed', 'rejected', 'failed')),
   result jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   executed_at timestamptz,
