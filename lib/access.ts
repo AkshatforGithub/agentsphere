@@ -1,21 +1,8 @@
 import { badRequest, forbidden } from "./errors";
-import type { Role, User } from "./user";
+import { can, type Permission } from "./permissions";
+import type { User } from "./user";
 
-export type Permission =
-  | "view" | "audit.view" | "agents.edit" | "prompts.edit" | "prompts.review" | "tools.edit" | "secrets.manage"
-  | "knowledge.edit" | "runs.create" | "runs.cancel" | "approvals.decide" | "workflows.edit" | "workflows.run"
-  | "billing.manage" | "keys.manage" | "ops.manage";
-
-const MATRIX: Record<Role, Permission[]> = {
-  owner: ["view", "audit.view", "agents.edit", "prompts.edit", "prompts.review", "tools.edit", "secrets.manage", "knowledge.edit", "runs.create", "runs.cancel", "approvals.decide", "workflows.edit", "workflows.run", "billing.manage", "keys.manage"],
-  builder: ["view", "agents.edit", "prompts.edit", "tools.edit", "knowledge.edit", "runs.create", "runs.cancel", "workflows.edit"],
-  operator: ["view", "runs.create", "runs.cancel", "approvals.decide", "workflows.run"],
-  auditor: ["view", "audit.view"],
-  admin: ["view", "audit.view", "ops.manage"],
-};
-
-export const permissionsOf = (role: Role) => MATRIX[role];
-export const can = (u: Pick<User, "role">, p: Permission) => MATRIX[u.role].includes(p);
+export { can, permissionsOf, type Permission } from "./permissions";
 
 export function requirePerm(u: User, p: Permission) {
   if (!can(u, p)) throw forbidden();

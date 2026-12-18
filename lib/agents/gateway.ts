@@ -1,5 +1,6 @@
 import { createGroq } from "@ai-sdk/groq";
-import { generateText, streamText } from "ai";
+import { generateText, jsonSchema, streamText, tool } from "ai";
+import { JSON_FORMAT_RULE, NATIVE_FORMAT_RULE, parseAction, type ToolSpec } from "./protocol";
 import { pool, query } from "../db";
 import { AppError, log } from "../errors";
 import { withRetry } from "../retry";
@@ -7,7 +8,7 @@ import { estimateTokens } from "../knowledge/pipeline";
 import { mockComplete } from "./mock-model";
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
-export type CompletionRequest = { system: string; messages: ChatMessage[]; maxTokens?: number; signal?: AbortSignal };
+export type CompletionRequest = { system: string; messages: ChatMessage[]; tools?: ToolSpec[]; maxTokens?: number; signal?: AbortSignal };
 export type Completion = { text: string; tokensIn: number; tokensOut: number };
 
 /** Every model provider implements this; the engine never talks to a vendor SDK directly. */
@@ -32,12 +33,20 @@ export const groqProvider: ModelProvider = {
   timeoutMs: 25_000,
   configured: () => Boolean(process.env.GROQ_API_KEY),
   async complete(req) {
+    // The model gets the allowlisted tools natively; its tool call is turned into our action JSON and
+    // then validated by the engine like any other model output.
+    const tools = Object.fromEntries((req.tools ?? []).map((t) => [t.key, tool({ description: t.description, inputSchema: jsonSchema(t.input_schema as object) })]));
     const r = await generateText({
-      model: groqClient(), system: req.system, messages: req.messages, maxOutputTokens: req.maxTokens ?? 900, temperature: 0.1,
-      maxRetries: 0, abortSignal: req.signal, providerOptions: { groq: { reasoningEffort: "low" } },
+      model: groqClient(), system: req.system.replace(JSON_FORMAT_RULE, NATIVE_FORMAT_RULE), messages: req.messages, tools, maxOutputTokens: req.maxTokens ?? 900,
+      temperature: 0.1, maxRetries: 0, abortSignal: req.signal, providerOptions: { groq: { reasoningEffort: "low" } },
     });
+    const call = r.toolCalls[0];
+    const raw = r.text.trim();
+    const text = call
+      ? JSON.stringify({ type: "tool", tool: call.toolName, args: call.input })
+      : parseAction(raw).ok ? raw : raw ? JSON.stringify({ type: "final", answer: raw }) : "";
     const prompt = req.system + req.messages.map((m) => m.content).join("\n");
-    return { text: r.text, tokensIn: r.usage.inputTokens ?? estimateTokens(prompt), tokensOut: r.usage.outputTokens ?? estimateTokens(r.text) };
+    return { text, tokensIn: r.usage.inputTokens ?? estimateTokens(prompt), tokensOut: r.usage.outputTokens ?? estimateTokens(r.text) };
   },
   async *stream(req) {
     const r = streamText({

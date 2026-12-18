@@ -31,7 +31,7 @@ export function mockComplete(system: string, messages: ChatMessage[]): string {
   if (task.includes("[[loop]]") && tools.length) return act(tools[0], tools[0] === "calculator" ? { expression: "1+1" } : { query: "status" }, "checking again");
   if (task.includes("[[forbidden]]") && !called.includes("delete_records")) return act("delete_records", { all: true }, "clean up");
 
-  const email = task.match(/[\w.+-]+@[\w-]+\.[\w.]+/)?.[0];
+  const email = task.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/)?.[0];
   const math = task.match(/[\d.(][\d\s.+\-*/%()]*[+\-*/%][\d\s.+\-*/%()]*[\d)]/)?.[0];
   const city = task.match(/weather (?:in|for|at) ([A-Za-z ]+?)(?:[?.!,]|$)/i)?.[1];
   if (email && has("crm_lookup")) return act("crm_lookup", { email }, "identify the customer");

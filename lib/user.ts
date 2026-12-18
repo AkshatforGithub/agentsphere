@@ -1,7 +1,8 @@
 import { query } from "./db";
 import { AppError, unauthorized } from "./errors";
 
-export type Role = "owner" | "builder" | "operator" | "auditor" | "admin";
+import type { Role } from "./permissions";
+export type { Role };
 export type User = { id: string; name: string; title: string; role: Role; tenant_id: string | null };
 
 export async function currentUser(req: Request): Promise<User> {
