@@ -262,6 +262,8 @@ export async function resumeAfterDecision(c: PoolClient, tenantId: string, appro
   if (!run || run.status !== "awaiting_approval") throw conflict("RUN_NOT_WAITING", "This run is no longer waiting for approval");
   const { rows: [act] } = await c.query("SELECT t.key FROM tool_actions a JOIN tools t ON t.id = a.tool_id WHERE a.id = $1", [approval.tool_action_id]);
   let data: unknown;
+  // close the pause marker in the trace so it shows the outcome
+  await c.query("UPDATE run_steps SET status = $2 WHERE run_id = $1 AND kind = 'approval' AND status = 'waiting'", [run.id, approved ? "ok" : "blocked"]);
   if (approved) {
     await c.query("UPDATE tool_actions SET status = 'pending' WHERE id = $1 AND status = 'pending_approval'", [approval.tool_action_id]);
     const sourceIds = (await c.query("SELECT source_id FROM agent_sources WHERE agent_id = $1", [run.agent_id])).rows.map((r) => r.source_id);
