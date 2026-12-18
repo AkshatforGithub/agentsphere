@@ -10,7 +10,7 @@ import type { User } from "../user";
 
 export async function listTools(u: User, url: URL) {
   const tenant = readTenant(u, url);
-  const tools = await query(
+  const tools = await query<{ id: number; key: string; current_version: number; secret_masked: string | null; [k: string]: unknown }>(
     `SELECT t.id, t.key, t.name, t.description, t.handler, t.side_effect, t.requires_approval, t.enabled, t.current_version,
        s.name AS secret_name, CASE WHEN s.id IS NULL THEN NULL ELSE '••••' || s.last4 END AS secret_masked, t.secret_id,
        v.input_schema,
