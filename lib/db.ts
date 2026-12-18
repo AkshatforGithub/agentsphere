@@ -1,6 +1,8 @@
 import net from "node:net";
-import { Pool, type PoolClient } from "pg";
+import { Pool, types, type PoolClient } from "pg";
 
+// bigint ids and counts fit comfortably in a JS number here
+types.setTypeParser(20, (v) => Number(v));
 
 // give slow networks time to fall back from IPv6 to IPv4
 net.setDefaultAutoSelectFamilyAttemptTimeout(2000);
