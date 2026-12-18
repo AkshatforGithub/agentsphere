@@ -48,7 +48,7 @@ export async function listAgents(u: User, url: URL) {
 
 export async function getAgent(u: User, url: URL, id: number) {
   const tenant = readTenant(u, url);
-  const [agent] = await query(
+  const [agent] = await query<{ id: number; name: string; provider: string; published_version: number | null; [k: string]: unknown }>(
     "SELECT id, name, description, provider, max_steps, max_cost_usd::float8 AS max_cost_usd, timeout_s, published_version, status, created_by, created_at FROM agents WHERE id = $1 AND tenant_id = $2",
     [id, tenant],
   );
