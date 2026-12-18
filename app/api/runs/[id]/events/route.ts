@@ -7,7 +7,7 @@ export const maxDuration = 60;
 
 /**
  * Server-sent events for a run's live trace: a `step` event per new trace step and a `status` event
- * whenever the run's status changes. Closes when the run finishes, pauses for approval, or after ~50s
+ * whenever the run's status changes. Stays open while the run waits for approval; closes when it ends, or after ~50s
  * (the browser's EventSource reconnects with Last-Event-ID).
  */
 export const GET = handle(async (req, ctx: RouteContext<"/api/runs/[id]/events">) => {
@@ -28,7 +28,7 @@ export const GET = handle(async (req, ctx: RouteContext<"/api/runs/[id]/events">
           const p = await runProgress(user, url, id, last);
           for (const s of p.steps) { last = s.ord as number; send("step", s, last); }
           if (p.run.status !== status) { status = p.run.status; send("status", p.run); }
-          if (status !== "running") break;
+          if (["succeeded", "failed", "cancelled"].includes(status)) break;
           await new Promise((r) => setTimeout(r, 700));
         }
       } catch {

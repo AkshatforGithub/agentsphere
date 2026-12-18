@@ -14,6 +14,8 @@ type Run = {
   steps: Step[]; approvals: { id: number; summary: string; status: string; requested_by: string; decided_by: string | null; note: string | null }[];
 };
 
+const DONE = ["succeeded", "failed", "cancelled"];
+
 const KIND_ICON: Record<string, string> = { model: "◆", tool: "⚙", approval: "⏸", guard: "⛨", final: "✓", error: "✕" };
 
 /** Live trace over server-sent events (read with fetch so the demo-user header can be sent). */
@@ -36,7 +38,7 @@ function useRun(id: string) {
     (async () => {
       try {
         const r = await load();
-        if (r.status !== "running") return;
+        if (DONE.includes(r.status)) return;
         while (!stop) {
           const res = await fetch(tenantQuery(`/api/runs/${id}/events?after=${lastOrd.current}`), { headers: { "x-demo-user": getUser()?.id ?? "" }, signal: ctrl.signal });
           if (!res.body) break;
@@ -58,12 +60,14 @@ function useRun(id: string) {
                 setRun((r) => (r && !r.steps.some((s) => s.ord === data.ord) ? { ...r, steps: [...r.steps, data] } : r));
               }
               if (ev === "status") {
+                // a status change (e.g. approval decided) can update earlier steps and approvals too
+                if (status !== "running" || data.status !== "running") void load().catch(() => {});
                 status = data.status;
                 setRun((r) => (r ? { ...r, ...data } : r));
               }
             }
           }
-          if (status !== "running") break;
+          if (DONE.includes(status)) break;
         }
         if (!stop) await load();
       } catch (e) {
